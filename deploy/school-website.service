@@ -1,0 +1,17 @@
+# /etc/systemd/system/school-website.service
+# systemctl daemon-reload && systemctl enable --now school-website
+[Unit]
+Description=School website (FastAPI + React build)
+After=network.target mongod.service
+
+[Service]
+User=www-data
+WorkingDirectory=/var/www/pmshri-school/backend
+EnvironmentFile=/var/www/pmshri-school/.env
+# One worker on purpose: rate limits and captcha use-once checks live in this process's memory.
+ExecStart=/var/www/pmshri-school/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

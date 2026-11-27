@@ -1,0 +1,26 @@
+# docker compose up -d --build
+# The site listens on 127.0.0.1:8000; put nginx (deploy/nginx.conf) in front of it for the domain and HTTPS.
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    env_file: .env
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      TRUST_PROXY: "true"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - uploads:/data/uploads
+
+volumes:
+  mongo-data:
+  uploads:
