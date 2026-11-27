@@ -107,6 +107,35 @@ docker compose up -d --build
 साइट `127.0.0.1:8000` पर चलेगी; domain और HTTPS के लिए ऊपर वाला nginx config लगाएँ।
 (Docker files लिखी गई हैं पर इस डेमो को बनाते समय चलाकर नहीं जाँची गईं; पहली बार चलाते समय ध्यान से देखें।)
 
+### तरीका 3: Render (demo link के लिए)
+
+Render पर **एक Web Service** काफ़ी है; वही वेबसाइट, admin panel और API तीनों दिखाती है।
+
+| Setting | मान |
+|---|---|
+| Service type | Web Service (Static Site नहीं) |
+| Runtime | Python 3 |
+| Root Directory | `backend` |
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
+
+Environment में ये रखें:
+
+| नाम | मान |
+|---|---|
+| `MONGO_URL` | MongoDB Atlas का connection string (Atlas के Network Access में `0.0.0.0/0` allow करें) |
+| `MONGO_DB` | `pmshri_school` |
+| `SEED_DEMO` | `true` (खाली database में डेमो सामग्री भरने के लिए) |
+| `ADMIN_PASSWORD` | अपना पासवर्ड; पहली बार चलने से **पहले** रखें। न रखा हो तो पहला पासवर्ड Logs में “Created admin” वाली पंक्ति में मिलेगा |
+| `JWT_SECRET` | लंबा random पाठ (न हो तो हर restart पर admin logout हो जाता है) |
+| `TRUST_PROXY` | `true` |
+
+ध्यान रखें:
+
+- अलग **Static Site न बनाएँ**। उसमें सिर्फ़ frontend होता है, API नहीं, इसलिए वहाँ “जानकारी लोड नहीं हो सकी” दिखता है। Link हमेशा Web Service वाला दें।
+- Free plan में service कुछ देर खाली रहने पर सो जाती है; अगली बार खुलने में लगभग एक मिनट लगता है। Client को दिखाने से पहले link एक बार खोल लें।
+- Free plan की disk स्थायी नहीं है: admin से अपलोड की गई फोटो और PDF restart पर हट जाती हैं (database की जानकारी बनी रहती है, और डेमो चित्र हर start पर दोबारा बन जाते हैं)। असली साइट के लिए VPS लें, या Render का paid plan और Disk।
+
 ### Live करने से पहले
 
 1. `.env` में `JWT_SECRET` लंबा और random रखें, admin पासवर्ड बदलें।

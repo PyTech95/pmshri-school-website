@@ -473,3 +473,22 @@ def test_admin_messages_follow_the_chosen_language(client, auth):
     assert rows(en)[1].endswith('रवि,"Kabaddi, शतरंज"') and rows(auth)[1].endswith('रवि,"कबड्डी, शतरंज"')
     sheets = lambda headers: load_workbook(io.BytesIO(client.get("/api/admin/exams/template.xlsx", headers=headers).content)).sheetnames  # noqa: E731
     assert sheets(en) == ["Result", "Instructions"] and sheets(auth) == ["Result", "निर्देश"]
+
+
+def test_demo_pictures_come_back_after_a_restart(client, monkeypatch):
+    """On a host that loses its disk on restart, the demo pictures must be there again when the app starts."""
+    import shutil
+
+    from fastapi.testclient import TestClient
+
+    from app import config
+    from app.main import app
+
+    monkeypatch.setattr(config, "SEED_DEMO", True)
+    with TestClient(app) as first:
+        slide = first.get("/api/public/home").json()["slides"][0]["image"]
+        assert first.get(slide).status_code == 200
+    shutil.rmtree(config.UPLOAD_DIR / "demo")  # the disk is wiped, the database is not
+    with TestClient(app) as second:
+        assert second.get(slide).status_code == 200
+

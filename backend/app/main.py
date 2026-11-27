@@ -8,7 +8,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import config
+from pymongo.errors import PyMongoError
+
+from . import config, demo_art
 from .db import get_db, init_indexes
 from .lang import say
 from .routers import admin_content, admin_forms, admin_results, auth, public
@@ -21,10 +23,20 @@ log = logging.getLogger("school")
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     db = get_db()
-    init_indexes(db)
+    try:
+        init_indexes(db)
+    except PyMongoError:
+        log.error(
+            "Cannot reach MongoDB. Check MONGO_URL; with MongoDB Atlas, also allow this server under Network Access."
+        )
+        raise
     ensure_admin(db)
-    if config.SEED_DEMO and seed_demo(db):
-        log.info("Demo content loaded.")
+    if config.SEED_DEMO:
+        if seed_demo(db):
+            log.info("Demo content loaded.")
+        # A host without a permanent disk (Render's free plan) starts with an empty uploads folder
+        # after every restart, so the demo pictures are written again each time.
+        demo_art.write_all(config.UPLOAD_DIR / "demo")
     ensure_settings(db)
     config.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     yield
